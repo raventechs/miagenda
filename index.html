@@ -772,8 +772,7 @@ async function loadAdminUsers(){
       ${demoActions}
       <div style="display:flex;gap:6px;align-items:center;margin-top:8px;flex-wrap:wrap">
         <span style="font-size:12px;color:var(--muted)">Agenda grupal (límite de integrantes):</span>
-        <input type="number" min="1" max="20" value="${u.features?.limiteIntegrantes??1}" style="width:56px;padding:6px;border:1.5px solid var(--border);border-radius:6px;font-size:12px;font-family:var(--font)" data-lim-uid="${d.id}"/>
-        <button class="btn-alim" data-uid="${d.id}">💾 Guardar</button>
+        ${[[1,'1'],[3,'Hasta 3'],[20,'Todos']].map(([v,l])=>`<button class="btn-alim" data-uid="${d.id}" data-val="${v}" style="padding:6px 10px;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;border:1.5px solid var(--border);background:${((u.features?.limiteIntegrantes??1)===v)?'#6366f1':'var(--surface2)'};color:${((u.features?.limiteIntegrantes??1)===v)?'#fff':'var(--text)'}">${l}</button>`).join('')}
       </div>
       <div style="display:flex;gap:6px;align-items:center;margin-top:8px">
         <span style="font-size:12px;color:var(--muted)">Recordatorios PLUS:</span>
@@ -819,11 +818,12 @@ document.getElementById("admin-users-list").addEventListener("click",async e=>{
     toast("Cuenta activada","ok");await loadAdminUsers();
   }
   if(lim){
-    const nuevoLimite=parseInt(document.querySelector(`input[data-lim-uid="${lim.dataset.uid}"]`)?.value)||1;
+    const nuevoLimite=parseInt(lim.dataset.val)||1;
     try{
       await setDoc(doc(db,"usuarios",lim.dataset.uid),{features:{limiteIntegrantes:nuevoLimite}},{merge:true});
       toast(`Límite de integrantes actualizado a ${nuevoLimite}`,"ok");
       if(me&&me.uid===lim.dataset.uid){userDoc={...userDoc,features:{...userDoc.features,limiteIntegrantes:nuevoLimite}};actualizarNavGrupal();}
+      await loadAdminUsers();
     }catch(e){toast("Error al actualizar el límite","err");}
   }
   const notif=e.target.closest(".btn-anotif");
@@ -1707,6 +1707,10 @@ function chequearBackupDiario() {
 }
 window.generarBackup = generarBackup; window.restaurarBackup = restaurarBackup;
 // ══════════ FIN BACKUP ══════════
+
+/* Puente hacia el script clásico de Notificaciones PLUS (los módulos no comparten sus variables con los scripts normales) */
+Object.defineProperties(window,{me:{get:()=>me,configurable:true},userDoc:{get:()=>userDoc,configurable:true},tasks:{get:()=>tasks,configurable:true}});
+window.toast=toast;window.db=db;window.app=fbApp;window.setDoc=setDoc;window.doc=doc;
 </script>
 
 <!--
