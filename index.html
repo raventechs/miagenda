@@ -1,8 +1,10 @@
 <!DOCTYPE html>
 <!--
   ════════════════════════════════════════════════════════════
-  MIAGENDA — v2.5
-  Fecha de esta versión: 2026-10-26
+  MIAGENDA — v2.6
+  Fecha de esta versión: 2026-11-29
+  v2.6: MUESTRARIO EN VIVO (muestrario.html): dos integrantes del mismo grupo en una pantalla; lo que carga
+  uno en la agenda grupal aparece al instante en el otro. Solo con ?muestra=1. Sin cambios en reglas.
   v2.5: también se arregló Exportar CSV (fallaba siempre: usaba una colección vieja).
   v2.5: BACKUP (no tenía): automático una vez por día al entrar (baja el archivo + copia local), botón manual y restaurar al final de Resumen.
   v2.4: MODO PRÁCTICA (al final de Resumen → 🎓): carga 10 actividades de ejemplo (exámenes, trabajos prácticos y compromisos)
@@ -550,6 +552,7 @@ var __rtPWA = (function() {
     <div class="admin-header-title">⚡ Panel Admin</div>
     <div style="display:flex;align-items:center;gap:8px">
       <span class="admin-badge">SUPER USUARIO</span>
+      <a class="btn-admin-exit" href="muestrario.html" style="text-decoration:none">🖥️ Muestrario</a>
       <button class="btn-admin-exit" id="btn-admin-exit">Salir</button>
     </div>
   </div>
@@ -623,7 +626,18 @@ const FB={
 // 🔐 PIN ADMIN
 const ADMIN_PIN="";
 
-const fbApp=initializeApp(FB);
+/* ══ MUESTRARIO (pantalla doble) ══
+   muestrario.html abre la app dos veces: arriba un integrante del grupo y abajo otro (?muestra=1&vista=miembro).
+   La pantalla de abajo usa una app de Firebase con otro nombre: su sesión se guarda aparte y se entra con otra
+   cuenta sin cerrar la de arriba. La agenda grupal ya se ve en vivo. Sin ?muestra=1 todo funciona igual. */
+const _MQS=new URLSearchParams(location.search);
+const MUESTRA=_MQS.get('muestra')==='1';
+const MUESTRA_MIEMBRO=MUESTRA&&_MQS.get('vista')==='miembro';
+function muestraAviso(tipo,txt,extra){
+  if(!MUESTRA||parent===window)return;
+  try{parent.postMessage(Object.assign({rtMuestra:true,tipo,txt:txt||'',vista:MUESTRA_MIEMBRO?'caja':'dueno'},extra||{}),location.origin);}catch(_){}
+}
+const fbApp=MUESTRA_MIEMBRO?initializeApp(FB,'muestraMiembro'):initializeApp(FB);
 const auth=getAuth(fbApp);
 const db=getFirestore(fbApp);
 
@@ -1359,6 +1373,7 @@ async function saveTaskGrupal(){
         updatedAt:serverTimestamp()
       });
       toast("Actividad grupal actualizada","ok");
+      muestraAviso('marca','Actividad actualizada: '+formGrupal.titulo);
     } else {
       await addDoc(collection(db,"grupos",grupoId,"tareas"),{
         ...formGrupal,
@@ -1366,6 +1381,7 @@ async function saveTaskGrupal(){
         createdAt:serverTimestamp(),updatedAt:serverTimestamp()
       });
       toast("Actividad grupal guardada","ok");
+      muestraAviso('marca','Nueva actividad: '+formGrupal.titulo+' · '+formGrupal.fecha.split('-').reverse().join('/'));
     }
     formGrupal={titulo:"",materia:"Matemática",tipo:"examen",tipoOtro:"",fecha:"",hora:"",descripcion:""};
     editandoGrupalId=null;
