@@ -5,7 +5,7 @@
 //   - 1 día antes  → a la hora del evento (o 07:00 si no tiene hora)
 //   - Mismo día    → 07:00
 
-const CACHE_NAME = 'miagenda-v2.3';
+const CACHE_NAME = 'miagenda-v2.4';
 const SHELL = [
   '/miagenda/',
   '/miagenda/index.html',
